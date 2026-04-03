@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Date-Time Offset</title>
+    <style>
+        :root {
+            --bg-start: #090b14;
+            --bg-mid: #120f25;
+            --bg-end: #04121f;
+            --glass: rgba(12, 18, 34, 0.72);
+            --glass-strong: rgba(19, 27, 48, 0.84);
+            --glass-line: rgba(255, 255, 255, 0.14);
+            --text: #f5f7ff;
+            --muted: #aab3d6;
+            --cyan: #54f3ff;
+            --pink: #ff4fd8;
+            --lime: #b4ff39;
+            --amber: #ffb347;
+            --shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top left, rgba(255, 79, 216, 0.22), transparent 28%),
+                radial-gradient(circle at top right, rgba(84, 243, 255, 0.18), transparent 24%),
+                radial-gradient(circle at bottom center, rgba(180, 255, 57, 0.15), transparent 26%),
+                linear-gradient(135deg, var(--bg-start), var(--bg-mid) 48%, var(--bg-end));
+        }
+
+        .page-shell {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 32px 20px 48px;
+        }
+
+        .hero {
+            margin-bottom: 24px;
+        }
+
+        .glass-panel,
+        .time-box {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.03));
+            border: 1px solid var(--glass-line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .hero-copy,
+        .hero-meta,
+        .time-box {
+            padding: 24px;
+        }
+
+        .eyebrow {
+            display: inline-block;
+            margin-bottom: 12px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--cyan);
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            margin: 0;
+            max-width: none;
+            font-size: clamp(1.08rem, 1.55vw, 1.35rem);
+            line-height: 1.15;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        .hero-copy p,
+        .hero-meta p,
+        .panel-subtitle,
+        .form-label,
+        .nav-link {
+            color: var(--muted);
+        }
+
+        .hero-copy p,
+        .hero-meta p {
+            margin: 0;
+            line-height: 1.7;
+        }
+
+        .hero-meta {
+            display: grid;
+            gap: 18px;
+            background-color: var(--glass-strong);
+        }
+
+        .hero-stat {
+            padding: 16px 18px;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .hero-stat strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--lime);
+            font-size: 0.92rem;
+        }
+
+        .snake-panel {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background-color: var(--glass-strong);
+            width: min(520px, 100%);
+            margin: 24px auto 0;
+        }
+
+        .hero-copy {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 100%;
+            max-width: 540px;
+            justify-self: start;
+            padding: 18px 20px;
+            width: fit-content;
+            margin-right: auto;
+        }
+
+        .game-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .game-heading h2 {
+            margin: 0;
+            font-size: 1.15rem;
+        }
+
+        .game-status {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .game-stat-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .game-stat {
+            flex: 1 1 140px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .game-stat strong {
+            display: block;
+            margin-bottom: 6px;
+            color: var(--lime);
+            font-size: 0.92rem;
+        }
+
+        .snake-board {
+            display: grid;
+            grid-template-columns: repeat({{ board_size }}, 1fr);
+            gap: 2px;
+            padding: 2px;
+            aspect-ratio: 1 / 1;
+            border-radius: 18px;
+            background: rgba(7, 12, 24, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 100%;
+            max-width: 360px;
+            margin: 0 auto;
+        }
+
+        .snake-cell {
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .snake-cell.snake {
+            background: linear-gradient(180deg, #bcff3f, #6fd81e);
+        }
+
+        .snake-cell.head {
+            background: linear-gradient(180deg, #54f3ff, #1cc7d8);
+        }
+
+        .snake-cell.food {
+            background: linear-gradient(180deg, #ff77db, #ff3caf);
+        }
+
+        .game-actions,
+        .game-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .game-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            min-width: 74px;
+            padding: 8px 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .game-note {
+            margin: 0;
+            color: var(--muted);
+            text-align: center;
+            line-height: 1.5;
+            font-size: 0.88rem;
+        }
+
+        .control-panel {
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr 180px 140px;
+            gap: 16px;
+            align-items: end;
+        }
+
+        .form-group {
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        select,
+        input,
+        button,
+        a {
+            font: inherit;
+        }
+
+        select,
+        input {
+            width: 100%;
+            padding: 14px 16px;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(7, 12, 24, 0.78);
+            color: var(--text);
+            outline: none;
+        }
+
+        select:focus,
+        input:focus {
+            border-color: rgba(84, 243, 255, 0.6);
+            box-shadow: 0 0 0 3px rgba(84, 243, 255, 0.16);
+        }
+
+        .submit-button,
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 52px;
+            padding: 14px 18px;
+            border: 0;
+            border-radius: 16px;
+            text-decoration: none;
+        }
+
+        .submit-button {
+            background: linear-gradient(135deg, var(--pink), var(--cyan));
+            color: #06101f;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .nav-row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        .nav-link {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section-title {
+            margin: 0 0 6px;
+            font-size: 1.4rem;
+        }
+
+        .time-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .time-box {
+            text-align: left;
+            min-height: 220px;
+        }
+
+        .time-box h3 {
+            margin: 0 0 14px;
+            font-size: 1.2rem;
+        }
+
+        .time-box p {
+            margin: 0 0 12px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        .time-value {
+            display: block;
+            margin-bottom: 14px;
+            font-size: 1.8rem;
+            color: var(--text);
+        }
+
+        .accent-cyan {
+            box-shadow: inset 0 0 0 1px rgba(84, 243, 255, 0.25), var(--shadow);
+        }
+
+        .accent-pink {
+            box-shadow: inset 0 0 0 1px rgba(255, 79, 216, 0.25), var(--shadow);
+        }
+
+        .accent-lime {
+            box-shadow: inset 0 0 0 1px rgba(180, 255, 57, 0.22), var(--shadow);
+        }
+
+        .chip {
+            display: inline-flex;
+            margin-top: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--amber);
+            font-size: 0.88rem;
+        }
+
+        @media (max-width: 900px) {
+            .time-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .control-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .page-shell {
+                padding-inline: 14px;
+            }
+
+            .hero-copy,
+            .hero-meta,
+            .snake-panel,
+            .control-panel,
+            .time-box {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    {{ live_config|json_script:"time-live-config" }}
+    {{ initial_state|json_script:"front-snake-initial-state" }}
+    <div class="page-shell">
+        <section class="hero">
+            <div class="glass-panel hero-copy">
+                <span class="eyebrow">Timezone Dashboard</span>
+                <h1>Date-Time Offset Application</h1>
+            </div>
+        </section>
+
+        <section class="glass-panel control-panel">
+            <h2 class="section-title">Controls</h2>
+            <p class="panel-subtitle">Choose a timezone, then set your own hour offset.</p>
+            <form method="get" class="control-grid">
+                <div class="form-group">
+                    <label class="form-label" for="timezone">Timezone dropdown</label>
+                    <select id="timezone" name="timezone">
+                        {% for choice in timezone_choices %}
+                            <option value="{{ choice.value }}"{% if choice.value == selected_timezone %} selected{% endif %}>
+                                {{ choice.label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="offset">Offset hours</label>
+                    <input id="offset" name="offset" type="number" min="1" max="24" step="1" value="{{ offset_hours }}">
+                </div>
+                <button class="submit-button" type="submit">Apply</button>
+            </form>
+        </section>
+
+        <section class="time-grid">
+            <article class="time-box accent-pink">
+                <h3 id="before-title">{{ offset_hours }} Hour{{ offset_hours|pluralize }} Before</h3>
+                <span class="time-value" id="before-time">{{ four_hours_before|date:"g:i:s A" }}</span>
+                <p id="before-date">{{ four_hours_before|date:"l, F j, Y" }}</p>
+                <span class="chip" id="before-chip">Timezone: {{ selected_timezone }}</span>
+            </article>
+
+            <article class="time-box accent-cyan">
+                <h3>Current Time</h3>
+                <span class="time-value" id="current-time">{{ current_time|date:"g:i:s A" }}</span>
+                <p id="current-date">{{ current_time|date:"l, F j, Y" }}</p>
+                <span class="chip" id="current-chip">UTC live: {{ current_utc_time|date:"g:i:s A" }}</span>
+            </article>
+
+            <article class="time-box accent-lime">
+                <h3 id="ahead-title">{{ offset_hours }} Hour{{ offset_hours|pluralize }} Ahead</h3>
+                <span class="time-value" id="ahead-time">{{ four_hours_ahead|date:"g:i:s A" }}</span>
+                <p id="ahead-date">{{ four_hours_ahead|date:"l, F j, Y" }}</p>
+                <span class="chip" id="ahead-chip">Timezone: {{ selected_timezone }}</span>
+            </article>
+        </section>
+
+        <section class="glass-panel snake-panel">
+            <div class="game-heading">
+                <h2>Snake Game</h2>
+                <span class="game-status" id="front-snake-status">Ready</span>
+            </div>
+            <div class="game-stat-row">
+                <div class="game-stat">
+                    <strong>Score</strong>
+                    <span id="front-snake-score">0</span>
+                </div>
+                <div class="game-stat">
+                    <strong>Speed</strong>
+                    <span>Extra Slow Mode</span>
+                </div>
+            </div>
+            <div class="snake-board" id="front-snake-board" aria-label="Snake board on front page"></div>
+            <div class="game-actions">
+                <button class="game-button" type="button" id="front-snake-pause">Pause</button>
+                <button class="game-button" type="button" id="front-snake-restart">Restart</button>
+            </div>
+            <div class="game-controls" aria-label="Snake controls">
+                <button class="game-button" type="button" data-front-direction="UP">Up</button>
+                <button class="game-button" type="button" data-front-direction="LEFT">Left</button>
+                <button class="game-button" type="button" data-front-direction="DOWN">Down</button>
+                <button class="game-button" type="button" data-front-direction="RIGHT">Right</button>
+            </div>
+            <p class="game-note">Use arrow keys or WASD while this page is open.</p>
+        </section>
+    </div>
+    <script>
+        (function () {
+            const config = JSON.parse(document.getElementById("time-live-config").textContent);
+            const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || config.timezone;
+            const timezone = config.timezone_from_query ? config.timezone : detectedTimezone;
+            const offsetHours = Number(config.offset_hours);
+            const serverEpochMs = Number(config.server_epoch_ms);
+            const startedAt = performance.now();
+            const timezoneSelect = document.getElementById("timezone");
+            const selectedTimezoneLabel = document.getElementById("selected-timezone-label");
+
+            const currentTimeNode = document.getElementById("current-time");
+            const currentDateNode = document.getElementById("current-date");
+            const currentChipNode = document.getElementById("current-chip");
+            const beforeTimeNode = document.getElementById("before-time");
+            const beforeDateNode = document.getElementById("before-date");
+            const beforeTitleNode = document.getElementById("before-title");
+            const beforeChipNode = document.getElementById("before-chip");
+            const aheadTimeNode = document.getElementById("ahead-time");
+            const aheadDateNode = document.getElementById("ahead-date");
+            const aheadTitleNode = document.getElementById("ahead-title");
+            const aheadChipNode = document.getElementById("ahead-chip");
+
+            const timeFormatter = new Intl.DateTimeFormat("en-US", {
+                timeZone: timezone,
+                hour: "numeric",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: true,
+            });
+
+            const dateFormatter = new Intl.DateTimeFormat("en-US", {
+                timeZone: timezone,
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+                year: "numeric",
+            });
+
+            const utcTimeFormatter = new Intl.DateTimeFormat("en-US", {
+                timeZone: "UTC",
+                hour: "numeric",
+                minute: "2-digit",
+                second: "2-digit",
+                hour12: true,
+            });
+
+            const label = `${offsetHours} Hour${offsetHours === 1 ? "" : "s"}`;
+            beforeTitleNode.textContent = `${label} Before`;
+            aheadTitleNode.textContent = `${label} Ahead`;
+            beforeChipNode.textContent = `Timezone: ${timezone}`;
+            aheadChipNode.textContent = `Timezone: ${timezone}`;
+            if (selectedTimezoneLabel) {
+                selectedTimezoneLabel.textContent = timezone;
+            }
+
+            if (!config.timezone_from_query && timezoneSelect) {
+                const matchingOption = Array.from(timezoneSelect.options).find((option) => option.value === detectedTimezone);
+                if (matchingOption) {
+                    timezoneSelect.value = detectedTimezone;
+                    const params = new URLSearchParams(window.location.search);
+                    params.set("timezone", detectedTimezone);
+                    params.set("offset", String(offsetHours));
+                    window.location.replace(`${window.location.pathname}?${params.toString()}`);
+                    return;
+                }
+            }
+
+            function getServerNow() {
+                return new Date(serverEpochMs + (performance.now() - startedAt));
+            }
+
+            function renderTime() {
+                const now = getServerNow();
+                const before = new Date(now.getTime() - offsetHours * 60 * 60 * 1000);
+                const ahead = new Date(now.getTime() + offsetHours * 60 * 60 * 1000);
+
+                currentTimeNode.textContent = timeFormatter.format(now);
+                currentDateNode.textContent = dateFormatter.format(now);
+                currentChipNode.textContent = `UTC live: ${utcTimeFormatter.format(now)}`;
+
+                beforeTimeNode.textContent = timeFormatter.format(before);
+                beforeDateNode.textContent = dateFormatter.format(before);
+
+                aheadTimeNode.textContent = timeFormatter.format(ahead);
+                aheadDateNode.textContent = dateFormatter.format(ahead);
+            }
+
+            renderTime();
+
+            function scheduleNextTick() {
+                const now = getServerNow();
+                const delay = 1000 - (now.getMilliseconds() % 1000);
+                window.setTimeout(function () {
+                    renderTime();
+                    scheduleNextTick();
+                }, delay);
+            }
+
+            scheduleNextTick();
+        }());
+    </script>
+    <script>
+        (function () {
+            const boardSize = {{ board_size }};
+            const tickMs = 420;
+            const initialState = JSON.parse(document.getElementById("front-snake-initial-state").textContent);
+            const board = document.getElementById("front-snake-board");
+            const scoreNode = document.getElementById("front-snake-score");
+            const statusNode = document.getElementById("front-snake-status");
+            const pauseButton = document.getElementById("front-snake-pause");
+            const restartButton = document.getElementById("front-snake-restart");
+            const directionButtons = Array.from(document.querySelectorAll("[data-front-direction]"));
+
+            const oppositeDirections = {
+                UP: "DOWN",
+                DOWN: "UP",
+                LEFT: "RIGHT",
+                RIGHT: "LEFT",
+            };
+
+            const vectors = {
+                UP: [0, -1],
+                DOWN: [0, 1],
+                LEFT: [-1, 0],
+                RIGHT: [1, 0],
+            };
+
+            const keyDirections = {
+                ArrowUp: "UP",
+                KeyW: "UP",
+                ArrowDown: "DOWN",
+                KeyS: "DOWN",
+                ArrowLeft: "LEFT",
+                KeyA: "LEFT",
+                ArrowRight: "RIGHT",
+                KeyD: "RIGHT",
+            };
+
+            const cells = [];
+            let state = cloneState(initialState);
+            let queuedDirection = state.direction;
+            let isPaused = false;
+
+            buildBoard();
+            render();
+            let timer = window.setInterval(step, tickMs);
+
+            function cloneState(source) {
+                return {
+                    snake: source.snake.map(([x, y]) => [x, y]),
+                    direction: source.direction,
+                    food: [source.food[0], source.food[1]],
+                    score: source.score,
+                    game_over: source.game_over,
+                };
+            }
+
+            function buildBoard() {
+                for (let i = 0; i < boardSize * boardSize; i += 1) {
+                    const cell = document.createElement("div");
+                    cell.className = "snake-cell";
+                    board.appendChild(cell);
+                    cells.push(cell);
+                }
+            }
+
+            function normalizeDirection(currentDirection, requestedDirection) {
+                if (!vectors[requestedDirection]) {
+                    return currentDirection;
+                }
+                if (oppositeDirections[currentDirection] === requestedDirection) {
+                    return currentDirection;
+                }
+                return requestedDirection;
+            }
+
+            function nextFoodPosition(snake) {
+                const occupied = new Set(snake.map(([x, y]) => `${x},${y}`));
+                const available = [];
+                for (let y = 0; y < boardSize; y += 1) {
+                    for (let x = 0; x < boardSize; x += 1) {
+                        const key = `${x},${y}`;
+                        if (!occupied.has(key)) {
+                            available.push([x, y]);
+                        }
+                    }
+                }
+                return available[Math.floor(Math.random() * available.length)];
+            }
+
+            function step() {
+                if (isPaused || state.game_over) {
+                    return;
+                }
+
+                const direction = normalizeDirection(state.direction, queuedDirection);
+                const [dx, dy] = vectors[direction];
+                const [headX, headY] = state.snake[0];
+                const newHead = [headX + dx, headY + dy];
+
+                const outOfBounds =
+                    newHead[0] < 0 || newHead[0] >= boardSize ||
+                    newHead[1] < 0 || newHead[1] >= boardSize;
+
+                if (outOfBounds) {
+                    state.direction = direction;
+                    state.game_over = true;
+                    render();
+                    return;
+                }
+
+                const ateFood = newHead[0] === state.food[0] && newHead[1] === state.food[1];
+                const bodyToCheck = ateFood ? state.snake : state.snake.slice(0, -1);
+                const hitBody = bodyToCheck.some(([x, y]) => x === newHead[0] && y === newHead[1]);
+
+                if (hitBody) {
+                    state.direction = direction;
+                    state.game_over = true;
+                    render();
+                    return;
+                }
+
+                const nextSnake = [newHead, ...state.snake];
+                if (!ateFood) {
+                    nextSnake.pop();
+                }
+
+                state.snake = nextSnake;
+                state.direction = direction;
+
+                if (ateFood) {
+                    state.score += 1;
+                    if (nextSnake.length === boardSize * boardSize) {
+                        state.game_over = true;
+                        state.food = newHead;
+                    } else {
+                        state.food = nextFoodPosition(nextSnake);
+                    }
+                }
+
+                render();
+            }
+
+            function render() {
+                cells.forEach((cell) => {
+                    cell.className = "snake-cell";
+                });
+
+                state.snake.forEach(([x, y], index) => {
+                    const cell = cells[y * boardSize + x];
+                    if (!cell) {
+                        return;
+                    }
+                    cell.classList.add("snake");
+                    if (index === 0) {
+                        cell.classList.add("head");
+                    }
+                });
+
+                if (!state.game_over || state.snake.length < boardSize * boardSize) {
+                    const foodCell = cells[state.food[1] * boardSize + state.food[0]];
+                    if (foodCell) {
+                        foodCell.classList.add("food");
+                    }
+                }
+
+                scoreNode.textContent = String(state.score);
+                if (state.game_over) {
+                    statusNode.textContent = "Game Over";
+                    pauseButton.textContent = "Pause";
+                } else if (isPaused) {
+                    statusNode.textContent = "Paused";
+                    pauseButton.textContent = "Resume";
+                } else {
+                    statusNode.textContent = "Running";
+                    pauseButton.textContent = "Pause";
+                }
+            }
+
+            function queueDirection(direction) {
+                queuedDirection = normalizeDirection(state.direction, direction);
+            }
+
+            function togglePause() {
+                if (state.game_over) {
+                    return;
+                }
+                isPaused = !isPaused;
+                render();
+            }
+
+            function restart() {
+                state = cloneState(initialState);
+                queuedDirection = state.direction;
+                isPaused = false;
+                render();
+            }
+
+            document.addEventListener("keydown", function (event) {
+                if (event.code === "Space") {
+                    event.preventDefault();
+                    togglePause();
+                    return;
+                }
+
+                const direction = keyDirections[event.code];
+                if (direction) {
+                    event.preventDefault();
+                    queueDirection(direction);
+                }
+            });
+
+            pauseButton.addEventListener("click", togglePause);
+            restartButton.addEventListener("click", restart);
+            directionButtons.forEach((button) => {
+                button.addEventListener("click", function () {
+                    queueDirection(button.dataset.frontDirection);
+                });
+            });
+
+            window.addEventListener("beforeunload", function () {
+                window.clearInterval(timer);
+            });
+        }());
+    </script>
+</body>
+</html>
